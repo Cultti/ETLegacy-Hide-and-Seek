@@ -1,0 +1,16 @@
+name: Lua compatibility
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  callbacks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lua 5.4
+        run: sudo apt-get update && sudo apt-get install -y lua5.4
+      - name: Check syntax and gameplay callbacks
+        run: |
+          luac5.4 -p legacy/hs.lua
+          luac5.4 -p legacy/rules.lua
+          lua5.4 tests/hs_test.lua

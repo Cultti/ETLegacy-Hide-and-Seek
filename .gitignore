@@ -1,0 +1,5 @@
+*.log
+*.db
+*.db-*
+etconfig*.cfg
+__pycache__/

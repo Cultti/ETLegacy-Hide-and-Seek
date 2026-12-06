@@ -1,6 +1,8 @@
-* text=auto
-*.pk3 -text
+* text=auto eol=lf
+*.pk3 -text -eol
 *.lua text eol=lf
 *.config text eol=lf
 *.sh text eol=lf
-original/** -text -eol
+legacy/etpromapscriptsforhns/** -text -eol -whitespace
+legacy/rules.txt -text -eol -whitespace
+original/** -text -eol -whitespace
