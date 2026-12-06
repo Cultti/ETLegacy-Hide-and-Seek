@@ -1,4 +1,4 @@
-# Hide & Seek for ET: Legacy
+# ETLegacy: Hide and Seek
 
 An ET: Legacy adaptation of **Micha!'s July 2009 ETPro Hide&Seek Pack**.
 Original gameplay and compatible settings are retained; Cultti maintains the
