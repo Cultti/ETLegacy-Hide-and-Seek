@@ -3,3 +3,5 @@
 *.db-*
 etconfig*.cfg
 __pycache__/
+hns-private.cfg
+*-secrets.cfg

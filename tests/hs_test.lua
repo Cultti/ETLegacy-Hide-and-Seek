@@ -17,12 +17,14 @@ local function check(value, label)
 end
 local function fixture(config)
     local state = {config=config or "hns", writes={}, messages={}, removals={},
-        moduleList="", normalList="", modules="hs.lua;rules.lua"}
+        moduleList="", normalList="", modules="hs.lua;rules.lua",
+        gamestate=2, timelimit=10, roundLimit=10, cvarWrites={}}
     local mock = {
         WP_COLT=7, WP_MEDIC_SYRINGE=11, WP_AMMO=12, WP_MEDKIT=19,
         WP_KNIFE=1, WP_KNIFE_KABAR=48, WP_NUM_WEAPONS=56,
         PW_NOFATIGUE=4, STAT_HEALTH=0, TEAM_AXIS=1, TEAM_ALLIES=2,
         MOD_COLT=3, MOD_KNIFE=1, MOD_KNIFE_KABAR=75,
+        GS_PLAYING=0, GS_WARMUP=2, GS_INTERMISSION=3,
     }
     state.clients = {
         [0]={connected=2,team=1,health=100},
@@ -38,10 +40,16 @@ local function fixture(config)
         if key == "hns_normalLuaModuleList" then return state.normalList end
         if key == "g_luaModuleList" then return state.moduleList end
         if key == "lua_modules" then return state.modules end
+        if key == "gamestate" then return tostring(state.gamestate) end
+        if key == "timelimit" then return tostring(state.timelimit) end
+        if key == "g_userTimeLimit" then return tostring(state.roundLimit) end
         error("Unexpected cvar: "..key)
     end
     function mock.trap_Cvar_Set(key, value)
-        assert(key=="g_luaModuleList"); state.moduleList=value
+        state.cvarWrites[#state.cvarWrites+1]={key,value}
+        if key=="g_luaModuleList" then state.moduleList=value
+        elseif key=="timelimit" then state.timelimit=tonumber(value)
+        else error("Unexpected cvar write: "..key) end
     end
     function mock.gentity_get(client, field, index)
         local c = assert(state.clients[client], "Invalid client access")
@@ -73,6 +81,7 @@ end
 local h, s, et = fixture()
 check(s.modname:find("Micha!",1,true), "Original credit registered")
 check(type(h.et_ClientBegin)=="function", "ClientBegin registered before first frame")
+check(s.timelimit==0, "Warmup timer disabled before the first exit-rule check")
 h.et_RunFrame(13)
 check(#s.writes>0, "Non-modulo frame executes")
 local writes=#s.writes
@@ -147,5 +156,22 @@ newList.moduleList="custom-list.txt"
 newList.config="legacy3"
 custom.et_RunFrame(0)
 check(newList.moduleList=="custom-list.txt", "New config's explicit module list is respected")
+local timer, ts, tc = fixture()
+timer.et_RunFrame(601000)
+check(ts.timelimit==0, "Long warmup cannot repeatedly expire the LMS timer")
+ts.gamestate=tc.GS_PLAYING
+timer.et_RunFrame(601025)
+check(ts.timelimit==10, "HNS round restores the original ten-minute limit immediately")
+ts.gamestate=tc.GS_INTERMISSION
+timer.et_RunFrame(601050)
+check(ts.timelimit==10, "Completed round's limit retained for debriefing")
+ts.gamestate=tc.GS_WARMUP
+timer.et_RunFrame(601075)
+check(ts.timelimit==0, "Returning to warmup disables the timer again")
+ts.config="legacy5"
+ts.timelimit=12
+ts.cvarWrites={}
+timer.et_RunFrame(601100)
+check(ts.timelimit==12 and #ts.cvarWrites==0, "Normal competition timer is untouched")
 local message = "[HNS TEST] PASS: "..checks.." assertions\n"
 if engine then engine.G_Print(message) else io.write(message) end

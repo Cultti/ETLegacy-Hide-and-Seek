@@ -8,6 +8,12 @@ Axis hide without offensive weapons. Allies seek with a knife or Colt.
 Both teams have medical supplies and unlimited stamina. Suicide, forcetapout,
 and team locking are blocked while the HNS config is selected.
 
+HNS map voting is enabled: `/callvote map <installed-map-name>`. Referees can
+log in with `/ref <password>` when the server owner configures
+`refereePassword` in a private server config. HNS does not change that password;
+`vote_allow_referee 0` prevents voting someone into referee status and does not
+disable password login. Never commit a real referee password to this repository.
+
 ## Install
 
 Copy the contents of `legacy/` into the server's writable `legacy/` mod folder.
@@ -51,6 +57,8 @@ override players' choice. Each new daily process can start in HNS again.
 
 - Fixed the undefined client count and incorrectly nested `et_ClientBegin`.
 - Replaced removed Lua functions and exact-modulo timing with elapsed scheduling.
+- Disabled the LMS round timer during HNS warmup and restored it for actual
+  rounds, preventing repeated survivor announcements after a long warmup.
 - Used Legacy's named weapon/powerup constants and full weapon count.
 - Preserved the original ammo whitelist, made the team rules explicit, and
   removed disallowed weapons from the inventory. Mounted-gun/pickup damage

@@ -26,7 +26,7 @@ reproduced on the actual engine, not inferred only from static inspection.
 
 ## Adapted HNS callbacks
 
-`tests/hs_test.lua` passed **467 assertions** in the engine's Lua 5.4 VM.
+`tests/hs_test.lua` passed **473 assertions** in the engine's Lua 5.4 VM.
 It loads the real HNS source into a separate environment with a simulated ET
 API. It checks irregular frame timing, connected/dead/spectator slots, team
 weapons, new Legacy weapons, stamina, command targets, damage rules, all
@@ -82,6 +82,25 @@ Connect from ET: Legacy:
 ```
 
 ## Remaining manual coverage
+
+### Warmup spam, referee login and map voting (1.6.1)
+
+The original 1.6.0 script reproduced the reported spam on the same engine:
+one Allied bot, an expired LMS timer and a warmup gamestate produced 68
+survivor messages in approximately two seconds. Version 1.6.1 produced zero
+under the same conditions. The script now disables the round timer before
+the first warmup frame and restores the configured limit when a round starts.
+The callback tests check long warmup, round start, intermission, return to
+warmup, and leaving normal competition timers untouched.
+
+The engine probe confirmed `vote_allow_map 1` and a configured referee
+password. The live test service loads the daily server's referee setting
+from a separate private, read-only-mounted config; no password is in Git.
+All three unmodified competition configs passed the normal-stack handoff
+again after this fix. Actual password entry and a human map vote still need
+client-side verification.
+
+### Other manual coverage
 
 Human client controls, a real player-initiated config vote, a complete HNS
 round, and the other 17 bundled map scripts have not been play-tested.

@@ -5,11 +5,12 @@
 -- Changes: Lua 5.4 callbacks/scheduling, Legacy constants, connected-player
 -- checks, team weapon rules, and config-scoped activation for pre-match use.
 
-local Version = "1.6.0"
+local Version = "1.6.1"
 local samplerate = 200
 local maxclients = 0
 local nextsample = 0
 local wasactive = false
+local roundTimeLimit = 10
 
 -- The original whitelist: Colt, syringe, ammo pack and medkit. Knives are
 -- explicitly retained for seekers as described in the original rules.txt.
@@ -86,13 +87,28 @@ local function restoreModuleList()
     end
 end
 
+local function updateTimeLimit()
+    -- Legacy's LMS timeout path prints the survivor winner even when its
+    -- G_LogExit call rejects a non-playing gamestate. With a warmup older than
+    -- the round limit this repeats every frame. Run the timer only in a round.
+    local state = tonumber(et.trap_Cvar_Get("gamestate"))
+    if state == et.GS_INTERMISSION then return end
+    local limit = state == et.GS_PLAYING and roundTimeLimit or 0
+    if tonumber(et.trap_Cvar_Get("timelimit")) ~= limit then
+        et.trap_Cvar_Set("timelimit", tostring(limit))
+    end
+end
+
 function et_InitGame(levelTime, randomSeed, restart)
     maxclients = tonumber(et.trap_Cvar_Get("sv_maxclients")) or 0
     nextsample = levelTime
     wasactive = active()
+    roundTimeLimit = tonumber(et.trap_Cvar_Get("g_userTimeLimit"))
+        or tonumber(et.trap_Cvar_Get("timelimit")) or 10
     et.RegisterModname("H&S by Micha! / Legacy " .. Version)
     et.G_Print("[HS] " .. Version .. " loaded; original H&S by Micha!\n")
     if active() then
+        updateTimeLimit()
         et.trap_SendServerCommand(-1,
             'cpm "^7Hide ^1& ^7Seek by Micha! - ET: Legacy adaptation by Cultti\n"')
     end
@@ -105,6 +121,7 @@ function et_RunFrame(levelTime)
         return
     end
     wasactive = true
+    updateTimeLimit()
     if levelTime < nextsample then return end
     nextsample = levelTime + samplerate
     for client = 0, maxclients - 1 do loadout(client, false) end
