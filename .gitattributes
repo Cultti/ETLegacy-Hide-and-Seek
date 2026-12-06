@@ -1,0 +1,6 @@
+* text=auto
+*.pk3 -text
+*.lua text eol=lf
+*.config text eol=lf
+*.sh text eol=lf
+original/** -text -eol
